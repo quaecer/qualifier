@@ -7,6 +7,7 @@ from its `quaecer-spec-qualification` dependency and reads one request from stan
 qualifier serve-process < request.json
 qualifier assess --input request.json
 qualifier transfer --input transfer-request.json
+qualifier verify --input verification-request.json
 ```
 
 For development, `--spec-dir` selects a trusted checkout's schema directory.
@@ -26,6 +27,13 @@ A transfer request binds two uses to one accepted view. The engine re-derives
 the source finding, checks the declared order and the exact target criterion,
 then returns the target assessment with its transfer certificates. A positive
 output carries no authorization.
+
+`verify` accepts the plain JSON or fixed RDF verification envelope from
+the specification. It re-derives the assessment or transfer from the
+raw inputs and compares the full result in canonical form. The output is
+`verified`, `mismatch` or `invalid`; the latter two exit with status 1.
+In `serve-process` mode these are response values and the process exits
+with status 0. Verification uses the same assessment implementation.
 
 Apache-2.0.
 

@@ -15,6 +15,10 @@ from referencing import Registry, Resource
 
 BASE = "https://quaecer.github.io/specs/qualification/1.0/"
 MAX_BYTES = MAX_REQUEST_BYTES
+ASSESSMENT_PROFILES = frozenset((BASE + "request", BASE + "transfer-request"))
+VERIFICATION_PROFILES = frozenset(
+    (BASE + "verification-request", BASE + "rdf-verification-request")
+)
 
 
 def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -62,10 +66,10 @@ def validator(spec_dir: Path | None = None) -> Callable[[Any], bool]:
         (document["$id"], Resource.from_contents(document)) for document in documents
     )
     profiles = {
-        BASE + name: Draft202012Validator(
-            registry.contents(BASE + name + ".schema.json"), registry=registry
+        profile: Draft202012Validator(
+            registry.contents(profile + ".schema.json"), registry=registry
         )
-        for name in ("request", "transfer-request")
+        for profile in ASSESSMENT_PROFILES | VERIFICATION_PROFILES
     }
 
     def check(value: Any) -> bool:

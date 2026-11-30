@@ -2,14 +2,16 @@
 """Compute the scoped assessment from raw observations and caller selections."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from .bindings import bind
 from .coverage import Capture, assess_capture
 from .model import Pin, View
 from .scalars import SCALARS, basis, matches_rule, reason, reduce_scalar
-from .syntax import BASE, canonical, parse
+from .syntax import ASSESSMENT_PROFILES, BASE, VERIFICATION_PROFILES, canonical, parse
 from .transfer import carry
+from .verification import verification_inputs
 
 _OUTCOMES = {"support": "passed", "opposition": "failed", "both": "cantTell", "neither": "cantTell"}
 
@@ -193,16 +195,35 @@ def _result(view: View) -> dict[str, Any]:
     }
 
 
-def process(raw: bytes, validate: Callable[[Any], bool]) -> dict[str, Any]:
-    """Check or assess a bounded request (QUAL-REQ-008 through QUAL-REQ-016)."""
+def _evaluate(request: dict[str, Any]) -> dict[str, Any]:
+    if request["operation"] == "validate":
+        return {"status": "valid"}
+    if request["operation"] == "transfer":
+        return carry(request, _result)
+    return _result(bind(request))
+
+
+def process(
+    raw: bytes,
+    validate: Callable[[Any], bool],
+    *,
+    operation: str = "serve-process",
+    spec_dir: Path | None = None,
+) -> dict[str, Any]:
+    """Validate, assess, transfer or verify one bounded qualification request."""
     try:
         request = parse(raw)
         if not validate(request):
             return {"status": "invalid"}
-        if request["operation"] == "validate":
-            return {"status": "valid"}
-        if request["operation"] == "transfer":
-            return carry(request, _result)
-        return _result(bind(request))
+        profile = request["profile"]
+        if profile in VERIFICATION_PROFILES and operation in {"verify", "serve-process"}:
+            source, received = verification_inputs(request, validate, spec_dir)
+            computed = _evaluate(source)
+            return {
+                "status": "verified" if canonical(computed) == canonical(received) else "mismatch"
+            }
+        if profile in ASSESSMENT_PROFILES and operation != "verify":
+            return _evaluate(request)
+        return {"status": "invalid"}
     except (ValueError, OverflowError, RecursionError):
         return {"status": "invalid"}

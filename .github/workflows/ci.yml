@@ -65,7 +65,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: quaecer/specs
-        ref: 006e6f3d43b32bcd771f4825f371b48f910002ec
+        ref: 0d6532173155a18f6368fd02b6d2e723ba8773c9
         persist-credentials: false
     - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       with:
